@@ -1,0 +1,283 @@
+import React, { useEffect, useRef, useState } from "react";
+
+// Single-file React component. Tailwind CSS assumed available in the host project.
+// Default export component renders an interactive learning page about Gelombang & Bunyi
+
+export default function WaveSoundApp() {
+  const [frequency, setFrequency] = useState(440);
+  const [amplitude, setAmplitude] = useState(40);
+  const [speed, setSpeed] = useState(2);
+  const [playing, setPlaying] = useState(false);
+  const audioCtxRef = useRef(null);
+  const oscRef = useRef(null);
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-8 font-sans text-slate-900">
+      <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-lg p-6">
+        <header className="mb-6">
+          <h1 className="text-3xl font-extrabold">Gelombang & Bunyi — Interaktif</h1>
+          <p className="mt-1 text-slate-600">Pengertian, rumus, contoh soal, animasi gelombang & pemutaran bunyi.</p>
+        </header>
+
+        <main className="space-y-8">
+          <section id="pengertian" className="prose">
+            <h2>Pengertian</h2>
+            <p>
+              <strong>Gelombang</strong> adalah rambatan gangguan yang membawa energi tanpa memindahkan
+              materi secara permanen. Gelombang bisa berupa gelombang mekanik (membutuhkan medium) atau
+              gelombang elektromagnetik (tidak membutuhkan medium).
+            </p>
+            <p>
+              <strong>Bunyi</strong> adalah gelombang mekanik longitudinal yang merambat melalui medium
+              seperti udara, air, atau padatan. Ciri-ciri gelombang bunyi antara lain frekuensi, amplitudo,
+              panjang gelombang, dan kecepatan perambatan.
+            </p>
+          </section>
+
+          <section id="rumus" className="prose">
+            <h2>Rumus Penting</h2>
+            <ul>
+              <li>
+                <strong>Hubungan kecepatan, frekuensi, dan panjang gelombang:</strong>
+                <div className="ml-4">v = λ · f</div>
+              </li>
+              <li>
+                <strong>Periode dan frekuensi:</strong>
+                <div className="ml-4">T = 1 / f</div>
+              </li>
+              <li>
+                <strong>Gelombang longitudinal (bunyi):</strong>
+                <div className="ml-4">simpangan s(x,t) = A · cos(2π (x/λ - f t) + φ)</div>
+              </li>
+            </ul>
+            <p className="text-sm text-slate-600">Keterangan: v = kecepatan (m/s), λ = panjang gelombang (m), f = frekuensi (Hz), T = periode (s), A = amplitudo (satuan tergantung), φ = fase awal.</p>
+          </section>
+
+          <section id="animasi" className="space-y-4">
+            <h2>Animasi Gelombang (Interaktif)</h2>
+            <p className="text-slate-600">Ubah frekuensi, amplitudo, dan kecepatan untuk melihat perubahan pada grafik gelombang. Bisa juga memutar bunyi dari oscillator.</p>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="p-4 border rounded-lg bg-white">
+                <WaveCanvas frequency={frequency} amplitude={amplitude} speed={speed} />
+                <div className="mt-4 space-y-2">
+                  <label className="block text-sm">Frekuensi: <strong>{frequency} Hz</strong></label>
+                  <input type="range" min="50" max="2000" value={frequency} onChange={(e) => setFrequency(Number(e.target.value))} className="w-full" />
+
+                  <label className="block text-sm">Amplitudo: <strong>{amplitude}px</strong></label>
+                  <input type="range" min="5" max="120" value={amplitude} onChange={(e) => setAmplitude(Number(e.target.value))} className="w-full" />
+
+                  <label className="block text-sm">Kecepatan Animasi: <strong>{speed}</strong></label>
+                  <input type="range" min="0.2" max="6" step="0.1" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="w-full" />
+                </div>
+              </div>
+
+              <div className="p-4 border rounded-lg bg-white">
+                <h3 className="font-semibold">Pemutar Bunyi (Oscillator)</h3>
+                <p className="text-sm text-slate-600">Dengar bunyi sinus pada frekuensi yang sama dengan animasi gelombang.</p>
+
+                <div className="mt-4 flex items-center gap-3">
+                  <button className="px-4 py-2 bg-indigo-600 text-white rounded" onClick={() => startTone(frequency, audioCtxRef, oscRef, setPlaying)} disabled={playing}>Play</button>
+                  <button className="px-4 py-2 bg-gray-200 rounded" onClick={() => stopTone(audioCtxRef, oscRef, setPlaying)} disabled={!playing}>Stop</button>
+                </div>
+
+                <div className="mt-4">
+                  <p className="text-sm">Frekuensi speaker: {frequency} Hz</p>
+                  <p className="text-sm">Catatan: Suara akan terdengar di perangkat yang mendukung Web Audio API.</p>
+                </div>
+
+                <div className="mt-6">
+                  <h4 className="font-medium">Spektrum & Grafik</h4>
+                  <SimpleGraph frequency={frequency} amplitude={amplitude} />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="contoh" className="prose">
+            <h2>Contoh Soal & Penyelesaian</h2>
+
+            <article className="p-4 border rounded-lg bg-white">
+              <h3 className="font-semibold">Soal 1</h3>
+              <p>Jika suara merambat di udara dengan kecepatan 340 m/s dan frekuensinya 170 Hz, berapakah panjang gelombangnya?</p>
+              <Solution1 />
+            </article>
+
+            <article className="p-4 border rounded-lg bg-white mt-4">
+              <h3 className="font-semibold">Soal 2 (Aplikasi)</h3>
+              <p>Seorang gitaris memetik senar sehingga menghasilkan gelombang dengan panjang gelombang 0.85 m di udara (v = 340 m/s). Berapakah frekuensinya?</p>
+              <Solution2 />
+            </article>
+          </section>
+
+          <section id="penutup" className="prose">
+            <h2>Penutup & Saran Praktikum</h2>
+            <p>Gunakan alat pengukur frekuensi (mis. tuner digital) dan microphone untuk mengamati hubungan antara frekuensi dan panjang gelombang. Untuk eksperimen lanjutan, coba variasi medium (air, padatan) dan catat perubahan kecepatan bunyi.</p>
+          </section>
+        </main>
+
+        <footer className="mt-6 text-sm text-slate-500">Template ini dibuat untuk tujuan pendidikan — bisa dikembangkan dengan AR markerless (WebXR / 8thWall) untuk overlay gelombang di lingkungan nyata.</footer>
+      </div>
+    </div>
+  );
+}
+
+
+// ----------------------- Helper Components & Functions -----------------------
+
+function WaveCanvas({ frequency, amplitude, speed }) {
+  const svgRef = useRef(null);
+  const requestRef = useRef();
+  const phaseRef = useRef(0);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    const width = svg.clientWidth || 800;
+    const height = 200;
+    let t0 = performance.now();
+
+    function draw(now) {
+      const dt = (now - t0) / 1000;
+      t0 = now;
+      phaseRef.current += dt * speed * 2 * Math.PI * (frequency / 440); // scalable speed
+
+      const points = [];
+      const samples = 200;
+      for (let i = 0; i <= samples; i++) {
+        const x = (i / samples) * width;
+        // wave number k = 2π / λ. We'll visualise using frequency alone for clarity.
+        const k = 2 * Math.PI * frequency / 1000; // normalized
+        const y = height / 2 + amplitude * Math.sin(k * x - phaseRef.current);
+        points.push([x, y]);
+      }
+
+      const pathD = points.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(' ');
+      const path = svg.querySelector('#wavePath');
+      if (path) path.setAttribute('d', pathD);
+
+      requestRef.current = requestAnimationFrame(draw);
+    }
+    requestRef.current = requestAnimationFrame(draw);
+
+    return () => cancelAnimationFrame(requestRef.current);
+  }, [frequency, amplitude, speed]);
+
+  return (
+    <div>
+      <svg ref={svgRef} viewBox={`0 0 800 200`} preserveAspectRatio="none" className="w-full h-48 bg-gradient-to-b from-white to-slate-50 rounded">
+        <defs>
+          <linearGradient id="g1" x1="0" x2="1">
+            <stop offset="0%" stopOpacity="0.2" />
+            <stop offset="100%" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="800" height="200" fill="transparent" />
+        <path id="wavePath" d="M0 100 L800 100" stroke="#2563eb" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </svg>
+      <div className="mt-2 text-xs text-slate-500">Animasi gelombang sinus (representasi simpangan terhadap posisi).</div>
+    </div>
+  );
+}
+
+function SimpleGraph({ frequency, amplitude }) {
+  // Render a simplified static graph illustrating v = λ f using assumed v=340 m/s
+  const v = 340; // m/s (udara pada suhu kamar)
+  const lambda = +(v / frequency).toFixed(3);
+
+  return (
+    <div className="mt-2">
+      <div className="p-3 bg-white border rounded">
+        <div className="text-sm">Kecepatan bunyi (diasumsikan): <strong>{v} m/s</strong></div>
+        <div className="text-sm">Frekuensi: <strong>{frequency} Hz</strong></div>
+        <div className="text-sm">Panjang gelombang (λ): <strong>{lambda} m</strong></div>
+
+        <svg viewBox="0 0 600 120" className="w-full h-28 mt-3">
+          {/* draw one wavelength as sinus */}
+          <path d={sinPath(0, 600, 60, amplitude * 0.5, 1)} stroke="#0ea5e9" strokeWidth="2" fill="none" />
+          <text x="20" y="18" className="text-xs">λ ≈ {lambda} m</text>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function sinPath(x0, width, midY, amp, cycles) {
+  const samples = 200;
+  const points = [];
+  for (let i = 0; i <= samples; i++) {
+    const x = x0 + (i / samples) * width;
+    const theta = (i / samples) * cycles * 2 * Math.PI;
+    const y = midY + amp * Math.sin(theta);
+    points.push(`${i === 0 ? 'M' : 'L'} ${x} ${y}`);
+  }
+  return points.join(' ');
+}
+
+function startTone(frequency, audioCtxRef, oscRef, setPlaying) {
+  if (audioCtxRef.current) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = frequency;
+    gain.gain.value = 0.1; // keep volume low
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    audioCtxRef.current = ctx;
+    oscRef.current = { osc, gain };
+    setPlaying(true);
+  } catch (e) {
+    alert('Web Audio API tidak didukung di peramban ini.');
+  }
+}
+
+function stopTone(audioCtxRef, oscRef, setPlaying) {
+  if (!audioCtxRef.current) return;
+  try {
+    const { osc } = oscRef.current || {};
+    if (osc) osc.stop(0);
+    audioCtxRef.current.close();
+  } catch (e) {
+    // ignore
+  }
+  audioCtxRef.current = null;
+  oscRef.current = null;
+  setPlaying(false);
+}
+
+function Solution1() {
+  // Soal: v=340 m/s, f=170 Hz => λ = v/f
+  const v = 340;
+  const f = 170;
+  const lambda = (v / f).toFixed(3);
+  return (
+    <div className="mt-2">
+      <div className="text-sm">Langkah penyelesaian:</div>
+      <ol className="ml-4 list-decimal text-sm">
+        <li>Gunakan rumus v = λ · f</li>
+        <li>Maka λ = v / f = 340 / 170 = {lambda} m</li>
+      </ol>
+      <div className="mt-2 font-medium">Jawaban: λ = {lambda} m</div>
+    </div>
+  );
+}
+
+function Solution2() {
+  // Soal: λ=0.85 m, v=340 => f = v/λ
+  const v = 340;
+  const lambda = 0.85;
+  const f = (v / lambda).toFixed(1);
+  return (
+    <div className="mt-2">
+      <div className="text-sm">Langkah penyelesaian:</div>
+      <ol className="ml-4 list-decimal text-sm">
+        <li>Gunakan rumus v = λ · f</li>
+        <li>Maka f = v / λ = 340 / 0.85 ≈ {f} Hz</li>
+      </ol>
+      <div className="mt-2 font-medium">Jawaban: f ≈ {f} Hz</div>
+    </div>
+  );
+}
